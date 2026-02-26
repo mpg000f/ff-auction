@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FF Auction Values</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Fantasy Football Auction Values</h1>
+    </header>
+
+    <div class="container">
+        <aside class="settings-panel">
+            <h2>Settings</h2>
+
+            <div class="setting-group">
+                <h3>League</h3>
+                <label>Teams <input type="number" id="teams" value="12" min="4" max="32"></label>
+                <label>Budget <input type="number" id="budget" value="200" min="50" max="1000"></label>
+                <label>Scoring
+                    <select id="scoring" disabled>
+                        <option value="half_ppr" selected>SF Half PPR</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="setting-group">
+                <h3>Starters</h3>
+                <label>QB <input type="number" id="qb" value="1" min="0" max="4"></label>
+                <label>RB <input type="number" id="rb" value="2" min="0" max="6"></label>
+                <label>WR <input type="number" id="wr" value="2" min="0" max="6"></label>
+                <label>TE <input type="number" id="te" value="1" min="0" max="4"></label>
+                <label>FLEX <input type="number" id="flex" value="1" min="0" max="6"></label>
+                <label>Superflex <input type="number" id="superflex" value="0" min="0" max="2"></label>
+                <label>K <input type="number" id="k" value="1" min="0" max="2"></label>
+                <label>DEF <input type="number" id="dst" value="1" min="0" max="2"></label>
+            </div>
+
+            <div class="setting-group">
+                <h3>Mode</h3>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="dynasty"> Dynasty
+                </label>
+            </div>
+
+            <button id="refresh-btn" class="btn-primary">Refresh</button>
+            <button id="export-btn" class="btn-secondary">Export CSV</button>
+
+            <div id="status" class="status"></div>
+
+            <div class="setting-group model-info-toggle">
+                <button id="toggle-model" class="btn-link">Model Info ▸</button>
+            </div>
+        </aside>
+
+        <main>
+            <div class="filter-tabs">
+                <button class="tab active" data-pos="ALL">All</button>
+                <button class="tab pos-qb" data-pos="QB">QB</button>
+                <button class="tab pos-rb" data-pos="RB">RB</button>
+                <button class="tab pos-wr" data-pos="WR">WR</button>
+                <button class="tab pos-te" data-pos="TE">TE</button>
+                <button class="tab pos-k" data-pos="K">K</button>
+                <button class="tab pos-def" data-pos="DEF">DEF</button>
+            </div>
+
+            <div class="table-wrapper">
+                <table id="rankings">
+                    <thead>
+                        <tr id="header-row"></tr>
+                    </thead>
+                    <tbody id="rankings-body"></tbody>
+                </table>
+            </div>
+
+            <div id="info-bar" class="info-bar"></div>
+
+            <div id="model-panel" class="model-panel hidden">
+                <div class="model-section">
+                    <h3>Replacement Levels</h3>
+                    <p class="model-desc">Players drafted before replacement level at each position. Determined by league size and starter slots.</p>
+                    <table id="repl-table" class="model-table">
+                        <thead><tr><th>Pos</th><th class="num">Starters</th><th class="num">Repl Rank</th><th class="num">Repl Pts</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div class="model-section">
+                    <h3>Scoring Curves</h3>
+                    <p class="model-desc">Projected season points from positional rank. Fitted from 4 years (2022-2025) of 16-team 2QB half-PPR data (940 drafted players).</p>
+                    <table class="model-table">
+                        <thead><tr><th>Pos</th><th class="num">Top</th><th class="num">Floor</th><th class="num">Curve</th><th class="num">R²</th></tr></thead>
+                        <tbody>
+                            <tr><td class="pos-QB">QB</td><td class="num">373</td><td class="num">75</td><td class="num">1.45</td><td class="num">.976</td></tr>
+                            <tr><td class="pos-RB">RB</td><td class="num">288</td><td class="num">27</td><td class="num">2.12</td><td class="num">.967</td></tr>
+                            <tr><td class="pos-WR">WR</td><td class="num">258</td><td class="num">48</td><td class="num">1.86</td><td class="num">.928</td></tr>
+                            <tr><td class="pos-TE">TE</td><td class="num">204</td><td class="num">30</td><td class="num">2.44</td><td class="num">.924</td></tr>
+                            <tr><td class="pos-K">K</td><td class="num">168</td><td class="num">32</td><td class="num">2.96</td><td class="num">.964</td></tr>
+                            <tr><td>DEF</td><td class="num">153</td><td class="num">32</td><td class="num">3.61</td><td class="num">.949</td></tr>
+                        </tbody>
+                    </table>
+                    <p class="model-formula">pts = floor + (top - floor) &times; ((N - rank) / (N - 1))<sup>curve</sup></p>
+                </div>
+
+                <div class="model-section">
+                    <h3>Model vs Market (16-team 2QB)</h3>
+                    <p class="model-desc">VBD model auction values compared to actual avg draft costs from league history. Gaps represent exploitable market inefficiency.</p>
+                    <table class="model-table">
+                        <thead><tr><th>Pos</th><th class="num">Model Top-5</th><th class="num">Actual Top-5</th><th class="num">Edge</th></tr></thead>
+                        <tbody>
+                            <tr><td class="pos-QB">QB</td><td class="num">$59</td><td class="num">$60</td><td class="num edge-neutral">-$1</td></tr>
+                            <tr><td class="pos-RB">RB</td><td class="num">$43</td><td class="num">$54</td><td class="num edge-positive">-$11</td></tr>
+                            <tr><td class="pos-WR">WR</td><td class="num">$33</td><td class="num">$55</td><td class="num edge-positive">-$22</td></tr>
+                            <tr><td class="pos-TE">TE</td><td class="num">$33</td><td class="num">$21</td><td class="num edge-negative">+$12</td></tr>
+                        </tbody>
+                    </table>
+                    <p class="model-desc edge-legend">Green = market overpays (buy low) &nbsp; Red = market underpays (buy high)</p>
+                </div>
+
+                <div class="model-section">
+                    <h3>Position Spend Summary</h3>
+                    <p class="model-desc">Total and average auction dollars allocated to each position under current settings.</p>
+                    <table id="spend-table" class="model-table">
+                        <thead><tr><th>Pos</th><th class="num">Players</th><th class="num">Total $</th><th class="num">Avg $</th><th class="num">% Budget</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
